@@ -42,4 +42,4 @@ La sección **Despliegue y rollback** del `README.md` tiene (marcar con `x` cuan
 
 ## 3. Uso de IA
 
-No se uso IA
+Claude (Anthropic): guía paso a paso, explicación de comandos y ayuda para interpretar logs; los cambios y despliegues los hice yo en mi repositorio.
