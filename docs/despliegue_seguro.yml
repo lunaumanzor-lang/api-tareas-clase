@@ -1,0 +1,46 @@
+name: Despliegue
+
+# Versión corregida de despliegue.yml (ver docs/auditoria.md).
+on:
+  push:
+    branches: [main]
+
+# Por defecto, el token solo lee el código.
+permissions:
+  contents: read
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    # Revisor obligatorio, regla de que solo main despliega,
+    # y APP_ENV / API_TOKEN propios de producción.
+    environment: produccion
+    permissions:
+      contents: read
+    steps:
+      # Versión fija de la acción; sin ref: usa el commit del evento.
+      - uses: actions/checkout@v7
+
+      - name: Anunciar el cambio
+        # El texto pasa por env: Bash lo trata como texto, no como código.
+        env:
+          MENSAJE: ${{ github.event.head_commit.message }}
+        run: echo "Desplegando $GITHUB_SHA: $MENSAJE"
+
+      - name: Construir imagen
+        # Etiqueta con el SHA: se sabe qué commit corre y se puede volver a él.
+        run: docker build -t "api-tareas:$GITHUB_SHA" .
+
+      - name: Desplegar
+        # Configuración y secreto desde el environment, nunca desde el repositorio.
+        env:
+          APP_ENV: ${{ vars.APP_ENV || 'produccion' }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+        run: docker run -d --name api -p 8080:8000 -e APP_ENV -e API_TOKEN "api-tareas:$GITHUB_SHA"
+
+      - name: Smoke test
+        run: bash scripts/smoke.sh http://localhost:8080
+
+      - name: Ver el arranque del contenedor
+        # Muestra token_configurado=si, nunca el valor.
+        run: docker logs api
